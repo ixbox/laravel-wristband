@@ -1,0 +1,62 @@
+{
+    "name": "ixbox/laravel-edge-identity",
+    "description": "Laravel guard that authenticates users from an authenticating edge: AWS ALB (x-amzn-oidc-data), oauth2-proxy, OIDC bearer tokens.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["laravel", "guard", "alb", "oidc", "cognito", "oauth2-proxy"],
+    "require": {
+        "php": "^8.3",
+        "illuminate/auth": "^12.0 || ^13.0",
+        "illuminate/cache": "^12.0 || ^13.0",
+        "illuminate/contracts": "^12.0 || ^13.0",
+        "illuminate/http": "^12.0 || ^13.0",
+        "illuminate/support": "^12.0 || ^13.0",
+        "ixbox/edge-identity": "^0.1"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.0",
+        "orchestra/testbench": "^10.0 || ^11.0",
+        "phpunit/phpunit": "^11.5 || ^12.0"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../edge-identity",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "ixbox/edge-identity": "0.1.0"
+                }
+            }
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Ixbox\\LaravelEdgeIdentity\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Ixbox\\LaravelEdgeIdentity\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Ixbox\\LaravelEdgeIdentity\\EdgeIdentityServiceProvider"
+            ],
+            "aliases": {
+                "EdgeIdentity": "Ixbox\\LaravelEdgeIdentity\\Facades\\EdgeIdentity"
+            }
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "scripts": {
+        "test": "phpunit",
+        "analyse": "phpstan analyse --memory-limit=1G"
+    }
+}
