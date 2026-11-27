@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Ixbox\LaravelEdgeIdentity\Events;
+namespace Ixbox\LaravelWristband\Events;
 
-use Ixbox\EdgeIdentity\Identity;
+use Ixbox\Wristband\Identity;
 
 /**
  * The edge authenticated the person, but no application user matches

@@ -1,19 +1,19 @@
-# ixbox/laravel-edge-identity
+# ixbox/laravel-wristband
 
 認証を前段（ALB、oauth2-proxy など）に任せた Laravel アプリのための guard。
 前段が付けたヘッダーを毎リクエスト検証し、アプリのユーザーを特定する。
-検証の処理は `ixbox/edge-identity` が持つ。
+検証の処理は `ixbox/wristband` が持つ。
 
 - PHP 8.3 以上、Laravel 12 と 13。
-- guard のドライバ名は `edge-identity`。
+- guard のドライバ名は `wristband`。
 - セッションを使わない（stateless）。
   前段がヘッダーを毎回付けるので、セッションに頼らなくてよい。
 
 ## インストール
 
 ```bash
-composer require ixbox/laravel-edge-identity
-php artisan vendor:publish --tag=edge-identity-config
+composer require ixbox/laravel-wristband
+php artisan vendor:publish --tag=wristband-config
 ```
 
 `config/auth.php` に guard を追加する。
@@ -25,7 +25,7 @@ php artisan vendor:publish --tag=edge-identity-config
 
 'guards' => [
     'edge' => [
-        'driver' => 'edge-identity',
+        'driver' => 'wristband',
         'provider' => 'users',
         // 任意: この guard だけ source を変える
         // 'source' => 'bearer',
@@ -39,37 +39,37 @@ php artisan vendor:publish --tag=edge-identity-config
 
 ## 設定
 
-設定は `config/edge-identity.php` にある。
+設定は `config/wristband.php` にある。
 主な値は環境変数で渡す。
 
 ### ALB（本番）
 
 ```dotenv
-EDGE_IDENTITY_SOURCE=alb
-EDGE_IDENTITY_ALB_SIGNER_ARNS=arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:loadbalancer/app/xxx/yyy
-EDGE_IDENTITY_ALB_CLIENT_ID=<Cognito のアプリクライアント ID>
-EDGE_IDENTITY_ALB_ISSUER=https://cognito-idp.ap-northeast-1.amazonaws.com/ap-northeast-1_XXXX
-EDGE_IDENTITY_CACHE_STORE=redis
-EDGE_IDENTITY_LOGOUT_MODE=cognito
-EDGE_IDENTITY_COGNITO_DOMAIN=auth.example.com
-EDGE_IDENTITY_COGNITO_CLIENT_ID=<Cognito のアプリクライアント ID>
-EDGE_IDENTITY_COGNITO_LOGOUT_URI=https://app.example.com/logged-out
+WRISTBAND_SOURCE=alb
+WRISTBAND_ALB_SIGNER_ARNS=arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:loadbalancer/app/xxx/yyy
+WRISTBAND_ALB_CLIENT_ID=<Cognito のアプリクライアント ID>
+WRISTBAND_ALB_ISSUER=https://cognito-idp.ap-northeast-1.amazonaws.com/ap-northeast-1_XXXX
+WRISTBAND_CACHE_STORE=redis
+WRISTBAND_LOGOUT_MODE=cognito
+WRISTBAND_COGNITO_DOMAIN=auth.example.com
+WRISTBAND_COGNITO_CLIENT_ID=<Cognito のアプリクライアント ID>
+WRISTBAND_COGNITO_LOGOUT_URI=https://app.example.com/logged-out
 ```
 
-ALB が複数ある場合は、`EDGE_IDENTITY_ALB_SIGNER_ARNS` をカンマで区切る。
-公開鍵の URL を変える場合（検証用の環境やモック）は、`EDGE_IDENTITY_ALB_PUBLIC_KEY_URL` に `{kid}` を含む URL を指定する。
+ALB が複数ある場合は、`WRISTBAND_ALB_SIGNER_ARNS` をカンマで区切る。
+公開鍵の URL を変える場合（検証用の環境やモック）は、`WRISTBAND_ALB_PUBLIC_KEY_URL` に `{kid}` を含む URL を指定する。
 
 ### oauth2-proxy（`--pass-authorization-header`）
 
 ```dotenv
-EDGE_IDENTITY_SOURCE=bearer
-EDGE_IDENTITY_BEARER_ISSUER=https://cognito-idp.ap-northeast-1.amazonaws.com/ap-northeast-1_XXXX
-EDGE_IDENTITY_BEARER_AUDIENCES=<client id>
-EDGE_IDENTITY_BEARER_TOKEN_USE=id
+WRISTBAND_SOURCE=bearer
+WRISTBAND_BEARER_ISSUER=https://cognito-idp.ap-northeast-1.amazonaws.com/ap-northeast-1_XXXX
+WRISTBAND_BEARER_AUDIENCES=<client id>
+WRISTBAND_BEARER_TOKEN_USE=id
 # issuer のホストにアプリから届かない場合だけ
-EDGE_IDENTITY_BEARER_JWKS_URI=http://idp:9229/.well-known/jwks.json
-EDGE_IDENTITY_LOGOUT_MODE=oauth2_proxy
-EDGE_IDENTITY_OAUTH2_PROXY_REDIRECT=<IdP の logout の URL>
+WRISTBAND_BEARER_JWKS_URI=http://idp:9229/.well-known/jwks.json
+WRISTBAND_LOGOUT_MODE=oauth2_proxy
+WRISTBAND_OAUTH2_PROXY_REDIRECT=<IdP の logout の URL>
 ```
 
 JWKS の取得先は、`jwks_uri`、`discovery_url`、`{issuer}/.well-known/openid-configuration` の順に決まる。
@@ -77,19 +77,19 @@ JWKS の取得先は、`jwks_uri`、`discovery_url`、`{issuer}/.well-known/open
 ### 署名のないヘッダー（推奨しない）
 
 ```dotenv
-EDGE_IDENTITY_SOURCE=trusted_headers
-EDGE_IDENTITY_TRUSTED_HEADERS_PRESET=x-forwarded
-EDGE_IDENTITY_TRUSTED_HEADERS_SECRET_HEADER=X-Edge-Auth-Secret
-EDGE_IDENTITY_TRUSTED_HEADERS_SECRET=<16 文字以上>
-EDGE_IDENTITY_TRUSTED_HEADERS_PROXIES=10.0.0.0/8
+WRISTBAND_SOURCE=trusted_headers
+WRISTBAND_TRUSTED_HEADERS_PRESET=x-forwarded
+WRISTBAND_TRUSTED_HEADERS_SECRET_HEADER=X-Edge-Auth-Secret
+WRISTBAND_TRUSTED_HEADERS_SECRET=<16 文字以上>
+WRISTBAND_TRUSTED_HEADERS_PROXIES=10.0.0.0/8
 ```
 
 共有シークレットと送信元 IP の許可リストのどちらもないと、guard を作る時点で `ConfigurationException` になる。
-使う前に、core の [docs/edge-setup.md](../edge-identity/docs/edge-setup.md) の注意点を確かめる。
+使う前に、core の [docs/edge-setup.md](../wristband/docs/edge-setup.md) の注意点を確かめる。
 
 ### 複数の source
 
-`EDGE_IDENTITY_SOURCE=chain` にすると、`chain` に並べた source を順に試す。
+`WRISTBAND_SOURCE=chain` にすると、`chain` に並べた source を順に試す。
 次の source に進むのは、前の source が「資格情報なし」のときだけである。
 署名が合わないトークンが届いた場合は、そこで止まる。
 本番では 1 つの source に固定する。
@@ -108,7 +108,7 @@ guard は、`identifier_claim` の値で `UserProvider::retrieveByCredentials([u
 guard の設定（`config/auth.php`）に `identifier_claim` と `user_column` を書くと、その guard だけ上書きできる。
 
 ```php
-final class CreateUserFromIdentity implements \Ixbox\LaravelEdgeIdentity\Contracts\UserProvisioner
+final class CreateUserFromIdentity implements \Ixbox\LaravelWristband\Contracts\UserProvisioner
 {
     public function provision(Identity $identity, UserProvider $provider): ?Authenticatable
     {
@@ -134,14 +134,14 @@ final class CreateUserFromIdentity implements \Ixbox\LaravelEdgeIdentity\Contrac
 | ユーザーがいる | ユーザー | Identity | null | `Illuminate\Auth\Events\Authenticated` |
 
 ```php
-use Ixbox\LaravelEdgeIdentity\Facades\EdgeIdentity;
+use Ixbox\LaravelWristband\Facades\Wristband;
 
-EdgeIdentity::identity();           // 既定の guard の Identity
-EdgeIdentity::identity('edge')?->groups();
+Wristband::identity();           // 既定の guard の Identity
+Wristband::identity('edge')?->groups();
 ```
 
 「前段では認証済みだが、ユーザーがいない」場合に、ログイン画面に戻すとループになる。
-`UserNotFound` を受けるか、`EdgeIdentity::identity()` が null でないことを確かめて、専用の案内画面を出す。
+`UserNotFound` を受けるか、`Wristband::identity()` が null でないことを確かめて、専用の案内画面を出す。
 
 `Authenticated` は、stateless なので毎リクエスト発行される。
 ログイン履歴に使う場合は、アプリ側でセッションなどを使って 1 回にまとめる。
@@ -155,12 +155,12 @@ guard は null を返すだけで、応答を作らない。
 ## ログアウト
 
 ```php
-use Ixbox\LaravelEdgeIdentity\Facades\EdgeIdentity;
+use Ixbox\LaravelWristband\Facades\Wristband;
 
 Route::post('/logout', function (Request $request) {
     $request->session()->invalidate(); // アプリがセッションも使っている場合
 
-    return EdgeIdentity::logoutResponse();
+    return Wristband::logoutResponse();
 });
 ```
 
@@ -174,15 +174,15 @@ Route::post('/logout', function (Request $request) {
 
 ## テスト
 
-`InteractsWithEdgeIdentity` トレイトは、本物の形式の署名付きトークンを作ってヘッダーに付ける。
+`InteractsWithWristband` トレイトは、本物の形式の署名付きトークンを作ってヘッダーに付ける。
 guard の検証の処理をそのまま通るので、テストのための抜け道を本番のコードに作らずに済む。
 
 ```php
-use Ixbox\LaravelEdgeIdentity\Testing\InteractsWithEdgeIdentity;
+use Ixbox\LaravelWristband\Testing\InteractsWithWristband;
 
 final class DashboardTest extends TestCase
 {
-    use InteractsWithEdgeIdentity;
+    use InteractsWithWristband;
 
     public function test_dashboard(): void
     {
@@ -195,7 +195,7 @@ final class DashboardTest extends TestCase
 }
 ```
 
-Pest では `uses(InteractsWithEdgeIdentity::class)->in('Feature');` とする。
+Pest では `uses(InteractsWithWristband::class)->in('Feature');` とする。
 
 - `actingAsAlbUser($user, $claims = [], $guard = null, $header = [])`：`x-amzn-oidc-data` を付ける。
 - `actingAsBearerUser($user, $claims = [], $guard = null)`：`Authorization: Bearer` を付ける。
@@ -217,7 +217,7 @@ vendor/bin/phpunit
 vendor/bin/phpstan analyse
 ```
 
-core が Packagist に載るまでは、core を `../edge-identity` に clone しておく（`composer.json` の path リポジトリで読み込む）。
+core が Packagist に載るまでは、core を `../wristband` に clone しておく（`composer.json` の path リポジトリで読み込む）。
 
 ## ライセンス
 

@@ -1,5 +1,5 @@
 {
-    "name": "ixbox/laravel-edge-identity",
+    "name": "ixbox/laravel-wristband",
     "description": "Laravel guard that authenticates users from an authenticating edge: AWS ALB (x-amzn-oidc-data), oauth2-proxy, OIDC bearer tokens.",
     "type": "library",
     "license": "MIT",
@@ -11,7 +11,7 @@
         "illuminate/contracts": "^12.0 || ^13.0",
         "illuminate/http": "^12.0 || ^13.0",
         "illuminate/support": "^12.0 || ^13.0",
-        "ixbox/edge-identity": "^0.1"
+        "ixbox/wristband": "^0.1"
     },
     "require-dev": {
         "larastan/larastan": "^3.0",
@@ -21,32 +21,32 @@
     "repositories": [
         {
             "type": "path",
-            "url": "../edge-identity",
+            "url": "../wristband",
             "options": {
                 "symlink": true,
                 "versions": {
-                    "ixbox/edge-identity": "0.1.0"
+                    "ixbox/wristband": "0.1.0"
                 }
             }
         }
     ],
     "autoload": {
         "psr-4": {
-            "Ixbox\\LaravelEdgeIdentity\\": "src/"
+            "Ixbox\\LaravelWristband\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Ixbox\\LaravelEdgeIdentity\\Tests\\": "tests/"
+            "Ixbox\\LaravelWristband\\Tests\\": "tests/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "Ixbox\\LaravelEdgeIdentity\\EdgeIdentityServiceProvider"
+                "Ixbox\\LaravelWristband\\WristbandServiceProvider"
             ],
             "aliases": {
-                "EdgeIdentity": "Ixbox\\LaravelEdgeIdentity\\Facades\\EdgeIdentity"
+                "Wristband": "Ixbox\\LaravelWristband\\Facades\\Wristband"
             }
         }
     },

@@ -2,34 +2,34 @@
 
 declare(strict_types=1);
 
-namespace Ixbox\LaravelEdgeIdentity;
+namespace Ixbox\LaravelWristband;
 
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Container\Container;
-use Ixbox\EdgeIdentity\Alb\AlbConfig;
-use Ixbox\EdgeIdentity\Alb\AlbTokenVerifier;
-use Ixbox\EdgeIdentity\Bearer\BearerConfig;
-use Ixbox\EdgeIdentity\Bearer\BearerTokenVerifier;
-use Ixbox\EdgeIdentity\Cache\CacheInterface;
-use Ixbox\EdgeIdentity\Cache\Psr16Cache;
-use Ixbox\EdgeIdentity\ClaimMap;
-use Ixbox\EdgeIdentity\Clock\ClockInterface;
-use Ixbox\EdgeIdentity\Exception\ConfigurationException;
-use Ixbox\EdgeIdentity\Jwks\HttpJwksProvider;
-use Ixbox\EdgeIdentity\Jwks\JwksProviderInterface;
-use Ixbox\EdgeIdentity\Key\CachedKeyProvider;
-use Ixbox\EdgeIdentity\Key\HttpKeyProvider;
-use Ixbox\EdgeIdentity\Key\KeyProviderInterface;
-use Ixbox\EdgeIdentity\Source\AlbOidcDataSource;
-use Ixbox\EdgeIdentity\Source\BearerJwtSource;
-use Ixbox\EdgeIdentity\Source\ChainSource;
-use Ixbox\EdgeIdentity\Source\SourceInterface;
-use Ixbox\EdgeIdentity\Source\TrustedHeadersConfig;
-use Ixbox\EdgeIdentity\Source\TrustedHeadersSource;
+use Ixbox\Wristband\Alb\AlbConfig;
+use Ixbox\Wristband\Alb\AlbTokenVerifier;
+use Ixbox\Wristband\Bearer\BearerConfig;
+use Ixbox\Wristband\Bearer\BearerTokenVerifier;
+use Ixbox\Wristband\Cache\CacheInterface;
+use Ixbox\Wristband\Cache\Psr16Cache;
+use Ixbox\Wristband\ClaimMap;
+use Ixbox\Wristband\Clock\ClockInterface;
+use Ixbox\Wristband\Exception\ConfigurationException;
+use Ixbox\Wristband\Jwks\HttpJwksProvider;
+use Ixbox\Wristband\Jwks\JwksProviderInterface;
+use Ixbox\Wristband\Key\CachedKeyProvider;
+use Ixbox\Wristband\Key\HttpKeyProvider;
+use Ixbox\Wristband\Key\KeyProviderInterface;
+use Ixbox\Wristband\Source\AlbOidcDataSource;
+use Ixbox\Wristband\Source\BearerJwtSource;
+use Ixbox\Wristband\Source\ChainSource;
+use Ixbox\Wristband\Source\SourceInterface;
+use Ixbox\Wristband\Source\TrustedHeadersConfig;
+use Ixbox\Wristband\Source\TrustedHeadersSource;
 
 /**
- * Builds core sources from config('edge-identity').
+ * Builds core sources from config('wristband').
  *
  * Container bindings for KeyProviderInterface, JwksProviderInterface and
  * ClockInterface take precedence over the HTTP defaults; the testing
@@ -47,7 +47,7 @@ class SourceFactory
 
     public function make(?string $name = null): SourceInterface
     {
-        $name ??= (string) $this->config->get('edge-identity.source', 'alb');
+        $name ??= (string) $this->config->get('wristband.source', 'alb');
 
         return match ($name) {
             'alb' => $this->alb(),
@@ -55,14 +55,14 @@ class SourceFactory
             'trusted_headers' => $this->trustedHeaders(),
             'chain' => $this->chain(),
             default => throw new ConfigurationException(
-                'Unknown edge-identity source "' . $name . '". Use one of: ' . implode(', ', self::SOURCES) . '.'
+                'Unknown wristband source "' . $name . '". Use one of: ' . implode(', ', self::SOURCES) . '.'
             ),
         };
     }
 
     public function alb(): AlbOidcDataSource
     {
-        $c = (array) $this->config->get('edge-identity.alb', []);
+        $c = (array) $this->config->get('wristband.alb', []);
         $albConfig = new AlbConfig(
             self::list($c['signer_arns'] ?? []),
             self::nullableString($c['region'] ?? null),
@@ -74,7 +74,7 @@ class SourceFactory
         if ($this->container->bound(KeyProviderInterface::class)) {
             $keys = $this->container->make(KeyProviderInterface::class);
         } else {
-            $timeout = (float) $this->config->get('edge-identity.http_timeout', 2.0);
+            $timeout = (float) $this->config->get('wristband.http_timeout', 2.0);
             $template = self::nullableString($c['public_key_url'] ?? null) ?? HttpKeyProvider::DEFAULT_URL_TEMPLATE;
             $http = str_contains($template, '{region}')
                 ? HttpKeyProvider::forRegion($albConfig->region(), null, $timeout, $template)
@@ -88,9 +88,9 @@ class SourceFactory
 
     public function bearer(): BearerJwtSource
     {
-        $c = (array) $this->config->get('edge-identity.bearer', []);
+        $c = (array) $this->config->get('wristband.bearer', []);
         $issuer = self::nullableString($c['issuer'] ?? null)
-            ?? throw new ConfigurationException('edge-identity.bearer.issuer is required.');
+            ?? throw new ConfigurationException('wristband.bearer.issuer is required.');
         $bearerConfig = new BearerConfig(
             $issuer,
             self::list($c['audiences'] ?? []),
@@ -107,7 +107,7 @@ class SourceFactory
                 $this->cache(),
                 (int) ($c['jwks_cache_ttl'] ?? 3600),
                 (int) ($c['jwks_refresh_cooldown'] ?? 60),
-                (float) $this->config->get('edge-identity.http_timeout', 2.0),
+                (float) $this->config->get('wristband.http_timeout', 2.0),
                 $this->clock(),
             ];
             $jwksUri = self::nullableString($c['jwks_uri'] ?? null);
@@ -128,7 +128,7 @@ class SourceFactory
 
     public function trustedHeaders(): TrustedHeadersSource
     {
-        $c = (array) $this->config->get('edge-identity.trusted_headers', []);
+        $c = (array) $this->config->get('wristband.trusted_headers', []);
         $options = array_filter(
             [
                 'preset' => self::nullableString($c['preset'] ?? null),
@@ -148,16 +148,16 @@ class SourceFactory
 
     public function chain(): ChainSource
     {
-        $names = self::list($this->config->get('edge-identity.chain', []));
+        $names = self::list($this->config->get('wristband.chain', []));
         $sources = [];
         foreach ($names as $name) {
             if ($name === 'chain') {
-                throw new ConfigurationException('edge-identity.chain must not contain "chain".');
+                throw new ConfigurationException('wristband.chain must not contain "chain".');
             }
             $sources[] = $this->make($name);
         }
         if ($sources === []) {
-            throw new ConfigurationException('edge-identity.chain is empty.');
+            throw new ConfigurationException('wristband.chain is empty.');
         }
 
         return new ChainSource($sources);
@@ -165,7 +165,7 @@ class SourceFactory
 
     private function cache(): CacheInterface
     {
-        $store = self::nullableString($this->config->get('edge-identity.cache_store'));
+        $store = self::nullableString($this->config->get('wristband.cache_store'));
 
         return new Psr16Cache($this->container->make(CacheFactory::class)->store($store));
     }
@@ -177,7 +177,7 @@ class SourceFactory
 
     private function claimMap(): ClaimMap
     {
-        $c = (array) $this->config->get('edge-identity.claims', []);
+        $c = (array) $this->config->get('wristband.claims', []);
 
         return new ClaimMap(
             self::nullableString($c['subject'] ?? null) ?? 'sub',

@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Ixbox\LaravelEdgeIdentity;
+namespace Ixbox\LaravelWristband;
 
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Http\RedirectResponse;
-use Ixbox\EdgeIdentity\Exception\ConfigurationException;
-use Ixbox\EdgeIdentity\Identity;
-use Ixbox\EdgeIdentity\Logout\AlbLogout;
-use Ixbox\EdgeIdentity\Logout\Oauth2ProxyLogout;
+use Ixbox\Wristband\Exception\ConfigurationException;
+use Ixbox\Wristband\Identity;
+use Ixbox\Wristband\Logout\AlbLogout;
+use Ixbox\Wristband\Logout\Oauth2ProxyLogout;
 use Symfony\Component\HttpFoundation\Cookie;
 
 /**
- * Entry point behind the EdgeIdentity facade.
+ * Entry point behind the Wristband facade.
  */
-class EdgeIdentity
+class Wristband
 {
     public function __construct(
         private readonly AuthFactory $auth,
@@ -29,7 +29,7 @@ class EdgeIdentity
     {
         $instance = $this->auth->guard($guard);
 
-        return $instance instanceof EdgeIdentityGuard ? $instance->identity() : null;
+        return $instance instanceof WristbandGuard ? $instance->identity() : null;
     }
 
     /**
@@ -43,7 +43,7 @@ class EdgeIdentity
      */
     public function logoutResponse(): RedirectResponse
     {
-        $c = (array) $this->config->get('edge-identity.logout', []);
+        $c = (array) $this->config->get('wristband.logout', []);
         $mode = (string) ($c['mode'] ?? 'cognito');
 
         if ($mode === 'oauth2_proxy') {
@@ -61,14 +61,14 @@ class EdgeIdentity
             $clientId = self::string($cognito['client_id'] ?? null);
             $logoutUri = self::string($cognito['logout_uri'] ?? null);
             if ($domain === null || $clientId === null || $logoutUri === null) {
-                throw new ConfigurationException('edge-identity.logout.cognito needs domain, client_id and logout_uri.');
+                throw new ConfigurationException('wristband.logout.cognito needs domain, client_id and logout_uri.');
             }
             $target = AlbLogout::cognitoLogoutUrl($domain, $clientId, $logoutUri);
         } elseif ($mode === 'url') {
             $target = self::string($c['url'] ?? null)
-                ?? throw new ConfigurationException('edge-identity.logout.url is required for mode "url".');
+                ?? throw new ConfigurationException('wristband.logout.url is required for mode "url".');
         } else {
-            throw new ConfigurationException('Unknown edge-identity.logout.mode "' . $mode . '".');
+            throw new ConfigurationException('Unknown wristband.logout.mode "' . $mode . '".');
         }
 
         $response = new RedirectResponse($target);

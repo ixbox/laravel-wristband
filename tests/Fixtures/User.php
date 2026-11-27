@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Ixbox\LaravelEdgeIdentity\Tests\Fixtures;
+namespace Ixbox\LaravelWristband\Tests\Fixtures;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
 

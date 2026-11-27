@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Ixbox\LaravelEdgeIdentity\Tests\Feature;
+namespace Ixbox\LaravelWristband\Tests\Feature;
 
-use Ixbox\EdgeIdentity\Exception\ConfigurationException;
-use Ixbox\LaravelEdgeIdentity\Facades\EdgeIdentity;
-use Ixbox\LaravelEdgeIdentity\Tests\TestCase;
+use Ixbox\Wristband\Exception\ConfigurationException;
+use Ixbox\LaravelWristband\Facades\Wristband;
+use Ixbox\LaravelWristband\Tests\TestCase;
 
 final class LogoutTest extends TestCase
 {
     public function testCognitoLogoutExpiresAlbCookies(): void
     {
         config([
-            'edge-identity.logout.mode' => 'cognito',
-            'edge-identity.logout.cognito.domain' => 'auth.example.com',
-            'edge-identity.logout.cognito.client_id' => 'client-1',
-            'edge-identity.logout.cognito.logout_uri' => 'https://app.example.com/logged-out',
+            'wristband.logout.mode' => 'cognito',
+            'wristband.logout.cognito.domain' => 'auth.example.com',
+            'wristband.logout.cognito.client_id' => 'client-1',
+            'wristband.logout.cognito.logout_uri' => 'https://app.example.com/logged-out',
         ]);
 
         $response = $this->get('/logout');
@@ -37,8 +37,8 @@ final class LogoutTest extends TestCase
     public function testOauth2ProxyLogout(): void
     {
         config([
-            'edge-identity.logout.mode' => 'oauth2_proxy',
-            'edge-identity.logout.oauth2_proxy.redirect' => 'http://localhost:9229/logout?client_id=x&logout_uri=http%3A%2F%2Flocalhost%2F',
+            'wristband.logout.mode' => 'oauth2_proxy',
+            'wristband.logout.oauth2_proxy.redirect' => 'http://localhost:9229/logout?client_id=x&logout_uri=http%3A%2F%2Flocalhost%2F',
         ]);
 
         $response = $this->get('/logout');
@@ -48,7 +48,7 @@ final class LogoutTest extends TestCase
 
     public function testUrlMode(): void
     {
-        config(['edge-identity.logout.mode' => 'url', 'edge-identity.logout.url' => 'https://app.example.com/bye', 'edge-identity.logout.alb_cookie_name' => 'Custom']);
+        config(['wristband.logout.mode' => 'url', 'wristband.logout.url' => 'https://app.example.com/bye', 'wristband.logout.alb_cookie_name' => 'Custom']);
 
         $response = $this->get('/logout');
         $response->assertRedirect('https://app.example.com/bye');
@@ -58,8 +58,8 @@ final class LogoutTest extends TestCase
 
     public function testIncompleteCognitoConfigFails(): void
     {
-        config(['edge-identity.logout.mode' => 'cognito']);
+        config(['wristband.logout.mode' => 'cognito']);
         $this->expectException(ConfigurationException::class);
-        EdgeIdentity::logoutResponse();
+        Wristband::logoutResponse();
     }
 }

@@ -1,6 +1,6 @@
 <?php
 
-use Ixbox\EdgeIdentity\Logout\AlbLogout;
+use Ixbox\Wristband\Logout\AlbLogout;
 
 $list = static fn (mixed $value): array => array_values(array_filter(
     array_map('trim', explode(',', is_string($value) ? $value : '')),
@@ -25,39 +25,39 @@ return [
     |
     */
 
-    'source' => env('EDGE_IDENTITY_SOURCE', 'alb'),
+    'source' => env('WRISTBAND_SOURCE', 'alb'),
 
     'chain' => ['alb', 'bearer'],
 
     'alb' => [
         // Required. Comma-separated when several ALBs front the app.
-        'signer_arns' => $list(env('EDGE_IDENTITY_ALB_SIGNER_ARNS')),
+        'signer_arns' => $list(env('WRISTBAND_ALB_SIGNER_ARNS')),
         // Optional; derived from the first signer ARN when empty.
-        'region' => env('EDGE_IDENTITY_ALB_REGION'),
+        'region' => env('WRISTBAND_ALB_REGION'),
         // Optional; the Cognito app client id expected in the "client" header.
-        'client_id' => env('EDGE_IDENTITY_ALB_CLIENT_ID'),
+        'client_id' => env('WRISTBAND_ALB_CLIENT_ID'),
         // Optional; the expected "iss".
-        'issuer' => env('EDGE_IDENTITY_ALB_ISSUER'),
+        'issuer' => env('WRISTBAND_ALB_ISSUER'),
         // Optional; defaults to https://public-keys.auth.elb.{region}.amazonaws.com/{kid}
-        'public_key_url' => env('EDGE_IDENTITY_ALB_PUBLIC_KEY_URL'),
+        'public_key_url' => env('WRISTBAND_ALB_PUBLIC_KEY_URL'),
         'leeway' => 30,
     ],
 
     'bearer' => [
-        'header' => env('EDGE_IDENTITY_BEARER_HEADER', 'Authorization'),
+        'header' => env('WRISTBAND_BEARER_HEADER', 'Authorization'),
         // null when the header carries the bare token (e.g. X-Forwarded-Access-Token).
         'scheme' => 'Bearer',
         // Required: exact "iss" of the tokens.
-        'issuer' => env('EDGE_IDENTITY_BEARER_ISSUER'),
+        'issuer' => env('WRISTBAND_BEARER_ISSUER'),
         // Required: accepted "aud" / "client_id" values, comma-separated.
-        'audiences' => $list(env('EDGE_IDENTITY_BEARER_AUDIENCES')),
+        'audiences' => $list(env('WRISTBAND_BEARER_AUDIENCES')),
         // Where to get the JWKS. jwks_uri wins over discovery_url, which wins over {issuer}/.well-known/openid-configuration.
         // Use jwks_uri when the issuer's public host is not reachable from the app (e.g. an IdP running in Docker).
-        'jwks_uri' => env('EDGE_IDENTITY_BEARER_JWKS_URI'),
-        'discovery_url' => env('EDGE_IDENTITY_BEARER_DISCOVERY_URL'),
+        'jwks_uri' => env('WRISTBAND_BEARER_JWKS_URI'),
+        'discovery_url' => env('WRISTBAND_BEARER_DISCOVERY_URL'),
         'algorithms' => ['RS256', 'ES256'],
         // Cognito only: "id" or "access".
-        'token_use' => env('EDGE_IDENTITY_BEARER_TOKEN_USE'),
+        'token_use' => env('WRISTBAND_BEARER_TOKEN_USE'),
         'leeway' => 30,
         'jwks_cache_ttl' => 3600,
         'jwks_refresh_cooldown' => 60,
@@ -65,11 +65,11 @@ return [
 
     'trusted_headers' => [
         // "x-forwarded" (--pass-user-headers) or "x-auth-request" (--set-xauthrequest).
-        'preset' => env('EDGE_IDENTITY_TRUSTED_HEADERS_PRESET', 'x-forwarded'),
+        'preset' => env('WRISTBAND_TRUSTED_HEADERS_PRESET', 'x-forwarded'),
         // A shared secret, trusted proxies, or both are required.
-        'shared_secret_header' => env('EDGE_IDENTITY_TRUSTED_HEADERS_SECRET_HEADER'),
-        'shared_secret' => env('EDGE_IDENTITY_TRUSTED_HEADERS_SECRET'),
-        'trusted_proxies' => $list(env('EDGE_IDENTITY_TRUSTED_HEADERS_PROXIES')),
+        'shared_secret_header' => env('WRISTBAND_TRUSTED_HEADERS_SECRET_HEADER'),
+        'shared_secret' => env('WRISTBAND_TRUSTED_HEADERS_SECRET'),
+        'trusted_proxies' => $list(env('WRISTBAND_TRUSTED_HEADERS_PROXIES')),
     ],
 
     /*
@@ -90,7 +90,7 @@ return [
     // (only applies when identifier_claim is "email").
     'require_verified_email' => true,
 
-    // null, or a class implementing Ixbox\LaravelEdgeIdentity\Contracts\UserProvisioner
+    // null, or a class implementing Ixbox\LaravelWristband\Contracts\UserProvisioner
     // that creates users who are not registered yet.
     'auto_provision' => null,
 
@@ -110,13 +110,13 @@ return [
     */
 
     // Cache store for ALB public keys and JWKS. null = the default store.
-    'cache_store' => env('EDGE_IDENTITY_CACHE_STORE'),
+    'cache_store' => env('WRISTBAND_CACHE_STORE'),
 
     'http_timeout' => 2.0,
 
     // Rejected credentials (bad signature, expired, ...) are logged here. Missing credentials are not.
     'log' => [
-        'channel' => env('EDGE_IDENTITY_LOG_CHANNEL'),
+        'channel' => env('WRISTBAND_LOG_CHANNEL'),
         'level' => 'warning',
     ],
 
@@ -125,7 +125,7 @@ return [
     | Logout
     |--------------------------------------------------------------------------
     |
-    | EdgeIdentity::logoutResponse() builds the redirect:
+    | Wristband::logoutResponse() builds the redirect:
     |   "cognito"       expire the ALB session cookies and go to Cognito /logout
     |   "oauth2_proxy"  go to oauth2-proxy /oauth2/sign_out (optionally ?rd=<IdP logout>)
     |   "url"           expire the ALB session cookies and go to "url"
@@ -133,19 +133,19 @@ return [
     */
 
     'logout' => [
-        'mode' => env('EDGE_IDENTITY_LOGOUT_MODE', 'cognito'),
-        'alb_cookie_name' => env('EDGE_IDENTITY_ALB_COOKIE_NAME', AlbLogout::DEFAULT_COOKIE),
+        'mode' => env('WRISTBAND_LOGOUT_MODE', 'cognito'),
+        'alb_cookie_name' => env('WRISTBAND_ALB_COOKIE_NAME', AlbLogout::DEFAULT_COOKIE),
         'cognito' => [
-            'domain' => env('EDGE_IDENTITY_COGNITO_DOMAIN'),
-            'client_id' => env('EDGE_IDENTITY_COGNITO_CLIENT_ID'),
+            'domain' => env('WRISTBAND_COGNITO_DOMAIN'),
+            'client_id' => env('WRISTBAND_COGNITO_CLIENT_ID'),
             // Must be outside ALB authentication, e.g. https://app.example.com/logged-out
-            'logout_uri' => env('EDGE_IDENTITY_COGNITO_LOGOUT_URI'),
+            'logout_uri' => env('WRISTBAND_COGNITO_LOGOUT_URI'),
         ],
         'oauth2_proxy' => [
             'sign_out_path' => '/oauth2/sign_out',
-            'redirect' => env('EDGE_IDENTITY_OAUTH2_PROXY_REDIRECT'),
+            'redirect' => env('WRISTBAND_OAUTH2_PROXY_REDIRECT'),
         ],
-        'url' => env('EDGE_IDENTITY_LOGOUT_URL'),
+        'url' => env('WRISTBAND_LOGOUT_URL'),
     ],
 
 ];

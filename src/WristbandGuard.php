@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Ixbox\LaravelEdgeIdentity;
+namespace Ixbox\LaravelWristband;
 
 use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Auth\GuardHelpers;
@@ -12,15 +12,15 @@ use Illuminate\Contracts\Auth\UserProvider;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Traits\Macroable;
-use Ixbox\EdgeIdentity\Exception\AuthenticationException;
-use Ixbox\EdgeIdentity\Exception\TokenMissingException;
-use Ixbox\EdgeIdentity\Identity;
-use Ixbox\EdgeIdentity\Request\ProxyRequest;
-use Ixbox\EdgeIdentity\Source\SourceInterface;
-use Ixbox\LaravelEdgeIdentity\Contracts\UserProvisioner;
-use Ixbox\LaravelEdgeIdentity\Events\IdentityRejected;
-use Ixbox\LaravelEdgeIdentity\Events\UserNotFound;
-use Ixbox\LaravelEdgeIdentity\Exceptions\EmailNotVerifiedException;
+use Ixbox\Wristband\Exception\AuthenticationException;
+use Ixbox\Wristband\Exception\TokenMissingException;
+use Ixbox\Wristband\Identity;
+use Ixbox\Wristband\Request\ProxyRequest;
+use Ixbox\Wristband\Source\SourceInterface;
+use Ixbox\LaravelWristband\Contracts\UserProvisioner;
+use Ixbox\LaravelWristband\Events\IdentityRejected;
+use Ixbox\LaravelWristband\Events\UserNotFound;
+use Ixbox\LaravelWristband\Exceptions\EmailNotVerifiedException;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -31,7 +31,7 @@ use Psr\Log\LoggerInterface;
  * rejected, or when no application user matches. identity() tells these
  * cases apart.
  */
-class EdgeIdentityGuard implements Guard
+class WristbandGuard implements Guard
 {
     use GuardHelpers;
     use Macroable;
@@ -101,7 +101,7 @@ class EdgeIdentityGuard implements Guard
             $this->failure = $e;
         } catch (AuthenticationException $e) {
             $this->failure = $e;
-            $this->logger?->log($this->logLevel, 'edge-identity: credential rejected', [
+            $this->logger?->log($this->logLevel, 'wristband: credential rejected', [
                 'guard' => $this->name,
                 'type' => (new \ReflectionClass($e))->getShortName(),
                 'reason' => $e->reason(),

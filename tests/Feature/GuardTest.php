@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace Ixbox\LaravelEdgeIdentity\Tests\Feature;
+namespace Ixbox\LaravelWristband\Tests\Feature;
 
 use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
-use Ixbox\EdgeIdentity\Exception\ConfigurationException;
-use Ixbox\EdgeIdentity\Exception\SignatureInvalidException;
-use Ixbox\EdgeIdentity\Testing\AlbTokenFactory;
-use Ixbox\LaravelEdgeIdentity\EdgeIdentityGuard;
-use Ixbox\LaravelEdgeIdentity\Events\IdentityRejected;
-use Ixbox\LaravelEdgeIdentity\Events\UserNotFound;
-use Ixbox\LaravelEdgeIdentity\Exceptions\EmailNotVerifiedException;
-use Ixbox\LaravelEdgeIdentity\Testing\InteractsWithEdgeIdentity;
-use Ixbox\LaravelEdgeIdentity\Tests\Fixtures\CreatesUsers;
-use Ixbox\LaravelEdgeIdentity\Tests\Fixtures\User;
-use Ixbox\LaravelEdgeIdentity\Tests\TestCase;
+use Ixbox\Wristband\Exception\ConfigurationException;
+use Ixbox\Wristband\Exception\SignatureInvalidException;
+use Ixbox\Wristband\Testing\AlbTokenFactory;
+use Ixbox\LaravelWristband\WristbandGuard;
+use Ixbox\LaravelWristband\Events\IdentityRejected;
+use Ixbox\LaravelWristband\Events\UserNotFound;
+use Ixbox\LaravelWristband\Exceptions\EmailNotVerifiedException;
+use Ixbox\LaravelWristband\Testing\InteractsWithWristband;
+use Ixbox\LaravelWristband\Tests\Fixtures\CreatesUsers;
+use Ixbox\LaravelWristband\Tests\Fixtures\User;
+use Ixbox\LaravelWristband\Tests\TestCase;
 use Psr\Log\AbstractLogger;
 
 final class GuardTest extends TestCase
 {
-    use InteractsWithEdgeIdentity;
+    use InteractsWithWristband;
 
     public function testAlbHeaderLogsTheUserIn(): void
     {
@@ -91,7 +91,7 @@ final class GuardTest extends TestCase
         self::assertCount(1, $logger->records);
         [$level, $message, $context] = $logger->records[0];
         self::assertSame('warning', $level);
-        self::assertSame('edge-identity: credential rejected', $message);
+        self::assertSame('wristband: credential rejected', $message);
         self::assertSame(['guard' => 'edge', 'type' => 'SignatureInvalidException', 'reason' => 'signature_invalid'], array_intersect_key($context, ['guard' => 1, 'type' => 1, 'reason' => 1]));
         self::assertStringNotContainsString('eyJ', json_encode($context, JSON_THROW_ON_ERROR), 'The token must not be logged.');
     }
@@ -107,14 +107,14 @@ final class GuardTest extends TestCase
 
         Event::assertDispatched(IdentityRejected::class, static fn (IdentityRejected $e): bool => $e->exception instanceof EmailNotVerifiedException);
 
-        config(['edge-identity.require_verified_email' => false]);
+        config(['wristband.require_verified_email' => false]);
         Auth::forgetGuards();
         $this->getJson('/whoami')->assertJson(['user' => 'taro@example.com']);
     }
 
     public function testIdentifierBySub(): void
     {
-        config(['edge-identity.identifier_claim' => 'sub', 'edge-identity.user_column' => 'sub']);
+        config(['wristband.identifier_claim' => 'sub', 'wristband.user_column' => 'sub']);
         $user = User::create(['email' => 'x@example.com', 'sub' => 'cognito-sub-1']);
 
         $this->actingAsAlbUser($user, ['email' => 'changed@example.com'])
@@ -124,7 +124,7 @@ final class GuardTest extends TestCase
 
     public function testAutoProvisioning(): void
     {
-        config(['edge-identity.auto_provision' => CreatesUsers::class]);
+        config(['wristband.auto_provision' => CreatesUsers::class]);
 
         $this->actingAsAlbUser('new@example.com', ['username' => 'newbie'])->getJson('/whoami')->assertJson(['user' => 'new@example.com']);
         self::assertSame('newbie', User::where('email', 'new@example.com')->value('name'));
@@ -135,7 +135,7 @@ final class GuardTest extends TestCase
 
     public function testInvalidProvisionerIsAConfigurationError(): void
     {
-        config(['edge-identity.auto_provision' => \stdClass::class]);
+        config(['wristband.auto_provision' => \stdClass::class]);
         $this->expectException(ConfigurationException::class);
         Auth::guard('edge');
     }
@@ -152,9 +152,9 @@ final class GuardTest extends TestCase
     public function testTrustedHeadersSource(): void
     {
         config([
-            'edge-identity.source' => 'trusted_headers',
-            'edge-identity.trusted_headers.shared_secret_header' => 'X-Edge-Secret',
-            'edge-identity.trusted_headers.shared_secret' => 'a-very-long-shared-secret',
+            'wristband.source' => 'trusted_headers',
+            'wristband.trusted_headers.shared_secret_header' => 'X-Edge-Secret',
+            'wristband.trusted_headers.shared_secret' => 'a-very-long-shared-secret',
         ]);
         User::create(['email' => 'jiro@example.com']);
         $headers = ['X-Forwarded-User' => 'u-1', 'X-Forwarded-Email' => 'jiro@example.com'];
@@ -171,7 +171,7 @@ final class GuardTest extends TestCase
 
     public function testTrustedHeadersWithoutProtectionRefusesToStart(): void
     {
-        config(['edge-identity.source' => 'trusted_headers']);
+        config(['wristband.source' => 'trusted_headers']);
         $this->expectException(ConfigurationException::class);
         Auth::guard('edge');
     }
@@ -183,7 +183,7 @@ final class GuardTest extends TestCase
         $this->actingAsBearerUser('a@example.com');
         $bearerHeader = $this->defaultHeaders['Authorization'];
         $this->actingAsAlbUser('a@example.com');
-        config(['edge-identity.source' => 'chain', 'edge-identity.chain' => ['alb', 'bearer']]);
+        config(['wristband.source' => 'chain', 'wristband.chain' => ['alb', 'bearer']]);
         Auth::forgetGuards();
 
         $this->getJson('/whoami')->assertJson(['source' => 'alb']);
@@ -194,15 +194,15 @@ final class GuardTest extends TestCase
 
     public function testPerGuardSourceOverride(): void
     {
-        config(['auth.guards.api' => ['driver' => 'edge-identity', 'provider' => 'users', 'source' => 'bearer']]);
+        config(['auth.guards.api' => ['driver' => 'wristband', 'provider' => 'users', 'source' => 'bearer']]);
         User::create(['email' => 'a@example.com']);
         $this->actingAsBearerUser('a@example.com', [], 'api');
-        config(['edge-identity.source' => 'alb']);
+        config(['wristband.source' => 'alb']);
         Auth::forgetGuards();
 
         $this->get('/whoami');
         $guard = Auth::guard('api');
-        self::assertInstanceOf(EdgeIdentityGuard::class, $guard);
+        self::assertInstanceOf(WristbandGuard::class, $guard);
         self::assertSame('bearer', $guard->identity()?->source());
     }
 
@@ -220,14 +220,14 @@ final class GuardTest extends TestCase
     {
         $this->get('/whoami');
         $guard = Auth::guard('edge');
-        self::assertInstanceOf(EdgeIdentityGuard::class, $guard);
+        self::assertInstanceOf(WristbandGuard::class, $guard);
         self::assertSame('header_missing', $guard->failure()?->reason());
         self::assertFalse($guard->validate(['email' => 'x']));
     }
 
     public function testUnknownSourceIsAConfigurationError(): void
     {
-        config(['edge-identity.source' => 'magic']);
+        config(['wristband.source' => 'magic']);
         $this->expectException(ConfigurationException::class);
         Auth::guard('edge');
     }
@@ -236,6 +236,6 @@ final class GuardTest extends TestCase
     {
         $guard = Auth::guard('edge');
 
-        return $guard instanceof EdgeIdentityGuard ? $guard->identity()?->sub() : null;
+        return $guard instanceof WristbandGuard ? $guard->identity()?->sub() : null;
     }
 }

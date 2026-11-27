@@ -2,36 +2,36 @@
 
 declare(strict_types=1);
 
-namespace Ixbox\LaravelEdgeIdentity\Tests;
+namespace Ixbox\LaravelWristband\Tests;
 
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
-use Ixbox\EdgeIdentity\Testing\AlbTokenFactory;
-use Ixbox\LaravelEdgeIdentity\EdgeIdentityServiceProvider;
-use Ixbox\LaravelEdgeIdentity\Facades\EdgeIdentity;
-use Ixbox\LaravelEdgeIdentity\Tests\Fixtures\User;
+use Ixbox\Wristband\Testing\AlbTokenFactory;
+use Ixbox\LaravelWristband\WristbandServiceProvider;
+use Ixbox\LaravelWristband\Facades\Wristband;
+use Ixbox\LaravelWristband\Tests\Fixtures\User;
 use Orchestra\Testbench\TestCase as Orchestra;
 
 abstract class TestCase extends Orchestra
 {
     protected function getPackageProviders($app): array
     {
-        return [EdgeIdentityServiceProvider::class];
+        return [WristbandServiceProvider::class];
     }
 
     protected function getPackageAliases($app): array
     {
-        return ['EdgeIdentity' => EdgeIdentity::class];
+        return ['Wristband' => Wristband::class];
     }
 
     protected function defineEnvironment($app): void
     {
         $app['config']->set('auth.defaults.guard', 'edge');
-        $app['config']->set('auth.guards.edge', ['driver' => 'edge-identity', 'provider' => 'users']);
+        $app['config']->set('auth.guards.edge', ['driver' => 'wristband', 'provider' => 'users']);
         $app['config']->set('auth.providers.users', ['driver' => 'eloquent', 'model' => User::class]);
         $app['config']->set('database.default', 'testing');
-        $app['config']->set('edge-identity.alb.signer_arns', [AlbTokenFactory::DEFAULT_SIGNER]);
+        $app['config']->set('wristband.alb.signer_arns', [AlbTokenFactory::DEFAULT_SIGNER]);
     }
 
     protected function defineDatabaseMigrations(): void
@@ -47,7 +47,7 @@ abstract class TestCase extends Orchestra
     protected function defineRoutes($router): void
     {
         Route::get('/whoami', static function () {
-            $identity = EdgeIdentity::identity();
+            $identity = Wristband::identity();
 
             return [
                 'user' => auth()->user()?->getAttribute('email'),
@@ -57,6 +57,6 @@ abstract class TestCase extends Orchestra
             ];
         });
         Route::get('/protected', static fn () => ['email' => auth()->user()?->getAttribute('email')])->middleware('auth');
-        Route::get('/logout', static fn () => EdgeIdentity::logoutResponse());
+        Route::get('/logout', static fn () => Wristband::logoutResponse());
     }
 }

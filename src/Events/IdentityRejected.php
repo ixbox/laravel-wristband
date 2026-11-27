@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Ixbox\LaravelEdgeIdentity\Events;
+namespace Ixbox\LaravelWristband\Events;
 
-use Ixbox\EdgeIdentity\Exception\AuthenticationException;
+use Ixbox\Wristband\Exception\AuthenticationException;
 
 /**
  * A credential was present but rejected (bad signature, expired, wrong

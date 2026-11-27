@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Ixbox\LaravelEdgeIdentity\Tests\Fixtures;
+namespace Ixbox\LaravelWristband\Tests\Fixtures;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\UserProvider;
-use Ixbox\EdgeIdentity\Identity;
-use Ixbox\LaravelEdgeIdentity\Contracts\UserProvisioner;
+use Ixbox\Wristband\Identity;
+use Ixbox\LaravelWristband\Contracts\UserProvisioner;
 
 final class CreatesUsers implements UserProvisioner
 {
