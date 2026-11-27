@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0（未リリース）
+## 0.3.0（2026-11-28）
 
 - `http_ca_file`（`WRISTBAND_HTTP_CA_FILE`）：公開鍵と JWKS を取得するときに信頼する CA 証明書を指定できるようにした。
 - コンテナに `Ixbox\Wristband\Http\HttpClientInterface` を束縛すると、公開鍵と JWKS の取得に使う HTTP クライアントを差し替えられるようにした。
