@@ -212,15 +212,12 @@ guard は `request` の再束縛を受けて状態を消す（`setRequest`）。
 ## 開発
 
 ```bash
-composer install           # ../edge-identity を path リポジトリとして使う
+composer install
 vendor/bin/phpunit
 vendor/bin/phpstan analyse
 ```
 
-`composer.json` の `repositories` にある path リポジトリは、core を公開するまでの暫定の設定である。
-公開後は削除する。
-CI（`.github/workflows/ci.yml`）は、PHP 8.3 から 8.5 と Laravel 12、13 の行列で実行する。
-CI は core の main ブランチ（https://github.com/ixbox/edge-identity）を取得して使う。
+core が Packagist に載るまでは、core を `../edge-identity` に clone しておく（`composer.json` の path リポジトリで読み込む）。
 
 ## ライセンス
 
