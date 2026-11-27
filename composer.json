@@ -25,12 +25,6 @@
         "orchestra/testbench": "^10.0 || ^11.0",
         "phpunit/phpunit": "^11.5 || ^12.0"
     },
-    "repositories": [
-        {
-            "type": "vcs",
-            "url": "https://github.com/ixbox/wristband"
-        }
-    ],
     "autoload": {
         "psr-4": {
             "Ixbox\\LaravelWristband\\": "src/"
@@ -54,7 +48,7 @@
     "config": {
         "sort-packages": true
     },
-    "minimum-stability": "dev",
+    "minimum-stability": "stable",
     "prefer-stable": true,
     "scripts": {
         "test": "phpunit",
