@@ -131,6 +131,10 @@ return [
 
     'http_timeout' => 2.0,
 
+    // A PEM file of the CA certificates to trust when fetching public keys and JWKS,
+    // instead of the system store (a corporate CA, or a local emulator's ca.pem).
+    'http_ca_file' => env('WRISTBAND_HTTP_CA_FILE'),
+
     // Rejected credentials (bad signature, expired, ...) are logged here. Missing credentials are not.
     'log' => [
         'channel' => env('WRISTBAND_LOG_CHANNEL'),

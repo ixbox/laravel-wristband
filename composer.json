@@ -18,7 +18,7 @@
         "illuminate/contracts": "^12.0 || ^13.0",
         "illuminate/http": "^12.0 || ^13.0",
         "illuminate/support": "^12.0 || ^13.0",
-        "ixbox/wristband": "^0.2"
+        "ixbox/wristband": "^0.3"
     },
     "require-dev": {
         "larastan/larastan": "^3.0",

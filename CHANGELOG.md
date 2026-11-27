@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0（未リリース）
+
+- `http_ca_file`（`WRISTBAND_HTTP_CA_FILE`）：公開鍵と JWKS を取得するときに信頼する CA 証明書を指定できるようにした。
+- コンテナに `Ixbox\Wristband\Http\HttpClientInterface` を束縛すると、公開鍵と JWKS の取得に使う HTTP クライアントを差し替えられるようにした。
+- `ixbox/wristband` 0.3 を使う。
+
 ## 0.2.0（2026-11-27）
 
 - guard の設定（`config/auth.php`）に `alb`、`bearer`、`trusted_headers` の節を書くと、その guard だけ設定を上書きできる。

@@ -58,6 +58,7 @@ WRISTBAND_COGNITO_LOGOUT_URI=https://app.example.com/logged-out
 
 ALB が複数ある場合は、`WRISTBAND_ALB_SIGNER_ARNS` をカンマで区切る。
 公開鍵の URL を変える場合（検証用の環境やモック）は、`WRISTBAND_ALB_PUBLIC_KEY_URL` に `{kid}` を含む URL を指定する。
+公開鍵や JWKS の取得先が社内 CA やエミュレータの自己署名証明書を使う場合は、`WRISTBAND_HTTP_CA_FILE` に信頼する CA 証明書（PEM）のパスを指定する。
 
 ### oauth2-proxy（`--pass-authorization-header`）
 

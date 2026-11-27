@@ -16,6 +16,8 @@ use Ixbox\Wristband\Cache\Psr16Cache;
 use Ixbox\Wristband\ClaimMap;
 use Ixbox\Wristband\Clock\ClockInterface;
 use Ixbox\Wristband\Exception\ConfigurationException;
+use Ixbox\Wristband\Http\HttpClientInterface;
+use Ixbox\Wristband\Http\NativeHttpClient;
 use Ixbox\Wristband\Jwks\HttpJwksProvider;
 use Ixbox\Wristband\Jwks\JwksProviderInterface;
 use Ixbox\Wristband\Key\CachedKeyProvider;
@@ -31,8 +33,8 @@ use Ixbox\Wristband\Source\TrustedHeadersSource;
 /**
  * Builds core sources from config('wristband').
  *
- * Container bindings for KeyProviderInterface, JwksProviderInterface and
- * ClockInterface take precedence over the HTTP defaults; the testing
+ * Container bindings for KeyProviderInterface, JwksProviderInterface,
+ * HttpClientInterface and ClockInterface take precedence over the defaults; the testing
  * helpers use this to inject static keys.
  */
 class SourceFactory
@@ -82,8 +84,8 @@ class SourceFactory
             $timeout = (float) $this->config->get('wristband.http_timeout', 2.0);
             $template = self::nullableString($c['public_key_url'] ?? null) ?? HttpKeyProvider::DEFAULT_URL_TEMPLATE;
             $http = str_contains($template, '{region}')
-                ? HttpKeyProvider::forRegion($albConfig->region(), null, $timeout, $template)
-                : new HttpKeyProvider($template, null, $timeout);
+                ? HttpKeyProvider::forRegion($albConfig->region(), $this->httpClient(), $timeout, $template)
+                : new HttpKeyProvider($template, $this->httpClient(), $timeout);
             // Namespace by URL so keys from different endpoints never share cache entries.
             $keys = new CachedKeyProvider($http, $this->cache(), 604800, 10, hash('sha256', $template . '|' . $albConfig->region()));
         }
@@ -112,7 +114,7 @@ class SourceFactory
             $jwks = $this->container->make(JwksProviderInterface::class);
         } else {
             $args = [
-                null,
+                $this->httpClient(),
                 $this->cache(),
                 (int) ($c['jwks_cache_ttl'] ?? 3600),
                 (int) ($c['jwks_refresh_cooldown'] ?? 60),
@@ -210,6 +212,15 @@ class SourceFactory
         }
 
         return $out;
+    }
+
+    private function httpClient(): HttpClientInterface
+    {
+        if ($this->container->bound(HttpClientInterface::class)) {
+            return $this->container->make(HttpClientInterface::class);
+        }
+
+        return new NativeHttpClient(null, self::nullableString($this->config->get('wristband.http_ca_file')));
     }
 
     private function cache(): CacheInterface
