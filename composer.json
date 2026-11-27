@@ -3,7 +3,14 @@
     "description": "Laravel guard that authenticates users from an authenticating edge: AWS ALB (x-amzn-oidc-data), oauth2-proxy, OIDC bearer tokens.",
     "type": "library",
     "license": "MIT",
-    "keywords": ["laravel", "guard", "alb", "oidc", "cognito", "oauth2-proxy"],
+    "keywords": [
+        "laravel",
+        "guard",
+        "alb",
+        "oidc",
+        "cognito",
+        "oauth2-proxy"
+    ],
     "require": {
         "php": "^8.3",
         "illuminate/auth": "^12.0 || ^13.0",
@@ -20,14 +27,8 @@
     },
     "repositories": [
         {
-            "type": "path",
-            "url": "../wristband",
-            "options": {
-                "symlink": true,
-                "versions": {
-                    "ixbox/wristband": "0.1.0"
-                }
-            }
+            "type": "vcs",
+            "url": "https://github.com/ixbox/wristband"
         }
     ],
     "autoload": {
@@ -53,7 +54,7 @@
     "config": {
         "sort-packages": true
     },
-    "minimum-stability": "stable",
+    "minimum-stability": "dev",
     "prefer-stable": true,
     "scripts": {
         "test": "phpunit",

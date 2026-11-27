@@ -42,7 +42,7 @@ php artisan vendor:publish --tag=wristband-config
 設定は `config/wristband.php` にある。
 主な値は環境変数で渡す。
 
-### ALB（本番）
+### ALB
 
 ```dotenv
 WRISTBAND_SOURCE=alb
@@ -85,7 +85,7 @@ WRISTBAND_TRUSTED_HEADERS_PROXIES=10.0.0.0/8
 ```
 
 共有シークレットと送信元 IP の許可リストのどちらもないと、guard を作る時点で `ConfigurationException` になる。
-使う前に、core の [docs/edge-setup.md](../wristband/docs/edge-setup.md) の注意点を確かめる。
+使う前に、core の [docs/edge-setup.md](https://github.com/ixbox/wristband/blob/main/docs/edge-setup.md) の注意点を確かめる。
 
 ### 複数の source
 
@@ -216,8 +216,6 @@ composer install
 vendor/bin/phpunit
 vendor/bin/phpstan analyse
 ```
-
-core が Packagist に載るまでは、core を `../wristband` に clone しておく（`composer.json` の path リポジトリで読み込む）。
 
 ## ライセンス
 
