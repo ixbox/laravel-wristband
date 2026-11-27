@@ -45,24 +45,29 @@ class SourceFactory
     ) {
     }
 
-    public function make(?string $name = null): SourceInterface
+    /**
+     * @param array<string, mixed> $overrides per-guard sections ("alb", "bearer", "trusted_headers")
+     *                                        merged over config('wristband.<section>')
+     */
+    public function make(?string $name = null, array $overrides = []): SourceInterface
     {
         $name ??= (string) $this->config->get('wristband.source', 'alb');
 
         return match ($name) {
-            'alb' => $this->alb(),
-            'bearer' => $this->bearer(),
-            'trusted_headers' => $this->trustedHeaders(),
-            'chain' => $this->chain(),
+            'alb' => $this->alb($overrides),
+            'bearer' => $this->bearer($overrides),
+            'trusted_headers' => $this->trustedHeaders($overrides),
+            'chain' => $this->chain($overrides),
             default => throw new ConfigurationException(
                 'Unknown wristband source "' . $name . '". Use one of: ' . implode(', ', self::SOURCES) . '.'
             ),
         };
     }
 
-    public function alb(): AlbOidcDataSource
+    /** @param array<string, mixed> $overrides */
+    public function alb(array $overrides = []): AlbOidcDataSource
     {
-        $c = (array) $this->config->get('wristband.alb', []);
+        $c = $this->section('alb', $overrides);
         $albConfig = new AlbConfig(
             self::list($c['signer_arns'] ?? []),
             self::nullableString($c['region'] ?? null),
@@ -86,9 +91,10 @@ class SourceFactory
         return new AlbOidcDataSource(new AlbTokenVerifier($albConfig, $keys, $this->clock(), $this->claimMap()));
     }
 
-    public function bearer(): BearerJwtSource
+    /** @param array<string, mixed> $overrides */
+    public function bearer(array $overrides = []): BearerJwtSource
     {
-        $c = (array) $this->config->get('wristband.bearer', []);
+        $c = $this->section('bearer', $overrides);
         $issuer = self::nullableString($c['issuer'] ?? null)
             ?? throw new ConfigurationException('wristband.bearer.issuer is required.');
         $bearerConfig = new BearerConfig(
@@ -98,6 +104,9 @@ class SourceFactory
             (int) ($c['leeway'] ?? 30),
             self::nullableString($c['token_use'] ?? null),
         );
+        $bearerConfig = $bearerConfig
+            ->withRequiredScopes(self::list($c['required_scopes'] ?? []))
+            ->withRequiredClaims(self::claims($c['required_claims'] ?? []));
 
         if ($this->container->bound(JwksProviderInterface::class)) {
             $jwks = $this->container->make(JwksProviderInterface::class);
@@ -126,9 +135,10 @@ class SourceFactory
         );
     }
 
-    public function trustedHeaders(): TrustedHeadersSource
+    /** @param array<string, mixed> $overrides */
+    public function trustedHeaders(array $overrides = []): TrustedHeadersSource
     {
-        $c = (array) $this->config->get('wristband.trusted_headers', []);
+        $c = $this->section('trusted_headers', $overrides);
         $options = array_filter(
             [
                 'preset' => self::nullableString($c['preset'] ?? null),
@@ -146,7 +156,8 @@ class SourceFactory
         return new TrustedHeadersSource(new TrustedHeadersConfig($options));
     }
 
-    public function chain(): ChainSource
+    /** @param array<string, mixed> $overrides */
+    public function chain(array $overrides = []): ChainSource
     {
         $names = self::list($this->config->get('wristband.chain', []));
         $sources = [];
@@ -154,13 +165,51 @@ class SourceFactory
             if ($name === 'chain') {
                 throw new ConfigurationException('wristband.chain must not contain "chain".');
             }
-            $sources[] = $this->make($name);
+            $sources[] = $this->make($name, $overrides);
         }
         if ($sources === []) {
             throw new ConfigurationException('wristband.chain is empty.');
         }
 
         return new ChainSource($sources);
+    }
+
+    /**
+     * @param array<string, mixed> $overrides
+     * @return array<string, mixed>
+     */
+    private function section(string $name, array $overrides): array
+    {
+        $base = $this->config->get('wristband.' . $name, []);
+        $override = $overrides[$name] ?? [];
+
+        return array_replace(is_array($base) ? $base : [], is_array($override) ? $override : []);
+    }
+
+    /**
+     * @return array<string, string|int|bool|list<string|int|bool>>
+     */
+    private static function claims(mixed $value): array
+    {
+        if (!is_array($value)) {
+            return [];
+        }
+        $out = [];
+        foreach ($value as $name => $allowed) {
+            if (!is_string($name)) {
+                throw new ConfigurationException('wristband.bearer.required_claims must be keyed by claim name.');
+            }
+            $values = [];
+            foreach (is_array($allowed) ? $allowed : [$allowed] as $item) {
+                if (!is_string($item) && !is_int($item) && !is_bool($item)) {
+                    throw new ConfigurationException('Allowed values for claim "' . $name . '" must be strings, integers or booleans.');
+                }
+                $values[] = $item;
+            }
+            $out[$name] = $values;
+        }
+
+        return $out;
     }
 
     private function cache(): CacheInterface

@@ -94,6 +94,58 @@ WRISTBAND_TRUSTED_HEADERS_PROXIES=10.0.0.0/8
 署名が合わないトークンが届いた場合は、そこで止まる。
 本番では 1 つの source に固定する。
 
+### guard ごとの設定
+
+`config/auth.php` の guard に `alb`、`bearer`、`trusted_headers` の節を書くと、その guard だけ `config/wristband.php` の同じ節をキーごとに上書きする。
+issuer の違うトークン（人の ID トークンと、機械どうしの通信のアクセストークンなど）を、guard を分けて同時に受けられる。
+
+## 機械どうしの通信（M2M）
+
+guard の `mode` を `client` にすると、アプリのユーザーを引かずに、トークンを発行されたクライアントを `ClientUser` として通す。
+`UserProvider` は要らない。
+ALB の JWT 検証（listener の `jwt-validation` アクション）は、検証したトークンをそのまま転送するので、この guard でアプリ側でも検証できる。
+ALB 側の設定との対応は、core の [docs/edge-setup.md](https://github.com/ixbox/wristband/blob/main/docs/edge-setup.md) にある。
+
+```php
+// config/auth.php
+'guards' => [
+    'm2m' => [
+        'driver' => 'wristband',
+        'mode' => 'client',
+        'source' => 'bearer',
+        'bearer' => [
+            'issuer' => env('M2M_ISSUER'),
+            'jwks_uri' => env('M2M_JWKS_URI'),
+            'audiences' => ['svc-a-client-id', 'svc-b-client-id'],
+            'algorithms' => ['RS256'],
+            'token_use' => 'access',                    // Cognito のみ
+            'required_scopes' => ['orders/read'],       // すべて必要
+            'required_claims' => ['tenant' => 'acme'],  // いずれかの値と一致
+        ],
+    ],
+],
+```
+
+```php
+use Ixbox\LaravelWristband\ClientUser;
+
+Route::middleware('auth:m2m')->group(function () {
+    Route::get('/orders', function () {
+        /** @var ClientUser $client */
+        $client = Auth::user();
+        $client->clientId();              // client_id（azp、cid）
+        $client->scopes();
+        $client->identity()->claims();
+    })->middleware('wristband.scopes:orders/read');
+
+    Route::post('/orders', ...)->middleware('wristband.scopes:orders/write');
+});
+```
+
+`wristband.scopes` ミドルウェアは、列挙した scope がすべてトークンにあるかを確かめる。
+検証済みの identity がなければ 401、scope が足りなければ 403 になる。
+guard の `bearer.required_scopes` は guard 全体の条件で、足りないトークンは未認証（`IdentityRejected`）になる。
+
 ## ユーザーの特定
 
 guard は、`identifier_claim` の値で `UserProvider::retrieveByCredentials([user_column => 値])` を呼ぶ。
@@ -199,8 +251,12 @@ Pest では `uses(InteractsWithWristband::class)->in('Feature');` とする。
 
 - `actingAsAlbUser($user, $claims = [], $guard = null, $header = [])`：`x-amzn-oidc-data` を付ける。
 - `actingAsBearerUser($user, $claims = [], $guard = null)`：`Authorization: Bearer` を付ける。
+- `actingAsClient($clientId, $scopes = [], $claims = [], $guard = null)`：M2M のアクセストークン（`client_id`、`scope`）を付ける。
+- Bearer のトークンには、guard の `required_scopes`、`required_claims`（最初の値）、`token_use` を自動で入れる。
+  要件を満たさないトークンを試す場合は、`bearerTokenFactory()` で自分で発行する。
 - `$user` には、ユーザー（`user_column` の値を使う）か、識別子の文字列を渡す。
 - 公開鍵は、コンテナの `KeyProviderInterface` と `JwksProviderInterface` に差し込む。
+  guard に `alb` や `bearer` の節があれば、その節の issuer なども合わせて書き換える。
   アプリのコードで同じインターフェースを束縛している場合は、テストの中で上書きされる。
 - 偽造したトークンを試す場合は、`albTokenFactory()` で同じ signer と kid を取り、別の `AlbTokenFactory` で署名する。
 

@@ -16,12 +16,24 @@ return [
     |
     | Where the identity comes from:
     |   "alb"             x-amzn-oidc-data from an ALB authenticate-cognito / authenticate-oidc action
-    |   "bearer"          an OIDC JWT, e.g. oauth2-proxy --pass-authorization-header
+    |   "bearer"          an OIDC JWT, e.g. oauth2-proxy --pass-authorization-header,
+    |                     or an access token passed through by the ALB jwt-validation action
     |   "trusted_headers" unsigned X-Forwarded-* headers from oauth2-proxy (not recommended)
     |   "chain"           try the sources listed in "chain" in order
     |
-    | A guard can override this with a "source" key in config/auth.php.
-    | Prefer exactly one source per environment.
+    | A guard in config/auth.php can override "source", and the "alb", "bearer"
+    | and "trusted_headers" sections (merged key by key over the ones below),
+    | so one app can accept user ID tokens and machine-to-machine tokens from
+    | different issuers on different guards:
+    |
+    |   'm2m' => [
+    |       'driver' => 'wristband',
+    |       'mode' => 'client',          // no UserProvider; Auth::user() is a ClientUser
+    |       'source' => 'bearer',
+    |       'bearer' => ['audiences' => ['svc-a'], 'token_use' => 'access', 'required_scopes' => ['orders/read']],
+    |   ],
+    |
+    | Prefer exactly one source per guard.
     |
     */
 
@@ -61,6 +73,11 @@ return [
         'leeway' => 30,
         'jwks_cache_ttl' => 3600,
         'jwks_refresh_cooldown' => 60,
+        // Scopes that must all be in "scope" / "scp", comma-separated.
+        'required_scopes' => $list(env('WRISTBAND_BEARER_REQUIRED_SCOPES')),
+        // Claims that must have one of the listed values, like the ALB jwt-validation AdditionalClaims:
+        // ['client_id' => ['svc-a', 'svc-b'], 'tenant' => 'acme']
+        'required_claims' => [],
     ],
 
     'trusted_headers' => [

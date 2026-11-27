@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0（2026-11-27）
+
+- guard の設定（`config/auth.php`）に `alb`、`bearer`、`trusted_headers` の節を書くと、その guard だけ設定を上書きできる。
+- guard の `mode => 'client'`：アプリのユーザーを引かず、M2M のクライアントを `ClientUser` として通す。
+- `bearer.required_scopes`、`bearer.required_claims`。
+- ミドルウェア `wristband.scopes`。
+- テスト用の `actingAsClient()`。Bearer のトークンは guard の必須の scope と claim、`token_use` を満たすようにした。
+- `ixbox/wristband` 0.2 を使う。
+
 ## 0.1.0（2026-11-27）
 
 - guard のドライバ `wristband`（stateless）。source は `alb`、`bearer`、`trusted_headers`、`chain`。

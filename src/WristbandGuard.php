@@ -13,6 +13,7 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Traits\Macroable;
 use Ixbox\Wristband\Exception\AuthenticationException;
+use Ixbox\Wristband\Exception\ConfigurationException;
 use Ixbox\Wristband\Exception\TokenMissingException;
 use Ixbox\Wristband\Identity;
 use Ixbox\Wristband\Request\ProxyRequest;
@@ -30,9 +31,15 @@ use Psr\Log\LoggerInterface;
  * user() returns null when there is no credential, when the credential is
  * rejected, or when no application user matches. identity() tells these
  * cases apart.
+ *
+ * In mode "client" (machine-to-machine) no UserProvider is used: user()
+ * returns a ClientUser built from the verified token.
  */
 class WristbandGuard implements Guard
 {
+    public const MODE_USER = 'user';
+    public const MODE_CLIENT = 'client';
+
     use GuardHelpers;
     use Macroable;
 
@@ -42,10 +49,12 @@ class WristbandGuard implements Guard
 
     private ?AuthenticationException $failure = null;
 
+    private ?UserProvider $userProvider;
+
     public function __construct(
         private readonly string $name,
         private readonly SourceInterface $source,
-        UserProvider $provider,
+        ?UserProvider $provider,
         private Request $request,
         private readonly ?Dispatcher $events = null,
         private readonly ?LoggerInterface $logger = null,
@@ -54,8 +63,19 @@ class WristbandGuard implements Guard
         private readonly string $userColumn = 'email',
         private readonly bool $requireVerifiedEmail = true,
         private readonly ?UserProvisioner $provisioner = null,
+        private readonly string $mode = self::MODE_USER,
     ) {
-        $this->provider = $provider;
+        if ($mode !== self::MODE_USER && $mode !== self::MODE_CLIENT) {
+            throw new ConfigurationException('The guard mode must be "user" or "client".');
+        }
+        if ($mode === self::MODE_USER && $provider === null) {
+            throw new ConfigurationException('The "' . $name . '" guard needs a user provider.');
+        }
+        // GuardHelpers types $provider as non-null; it is only set in mode "user".
+        if ($provider !== null) {
+            $this->provider = $provider;
+        }
+        $this->userProvider = $provider;
     }
 
     public function user(): ?Authenticatable
@@ -169,8 +189,20 @@ class WristbandGuard implements Guard
         return $this->name;
     }
 
+    public function mode(): string
+    {
+        return $this->mode;
+    }
+
     private function findUser(Identity $identity): ?Authenticatable
     {
+        if ($this->mode === self::MODE_CLIENT) {
+            return new ClientUser($identity);
+        }
+        if ($this->userProvider === null) {
+            return null;
+        }
+
         $value = match ($this->identifierClaim) {
             'email' => $identity->email(),
             'sub' => $identity->sub(),
@@ -181,9 +213,9 @@ class WristbandGuard implements Guard
             return null;
         }
 
-        $user = $this->provider->retrieveByCredentials([$this->userColumn => $value]);
+        $user = $this->userProvider->retrieveByCredentials([$this->userColumn => $value]);
         if ($user === null && $this->provisioner !== null) {
-            $user = $this->provisioner->provision($identity, $this->provider);
+            $user = $this->provisioner->provision($identity, $this->userProvider);
         }
 
         return $user;
@@ -191,7 +223,7 @@ class WristbandGuard implements Guard
 
     private function assertEmailVerified(Identity $identity): void
     {
-        if ($this->requireVerifiedEmail && $this->identifierClaim === 'email' && $identity->emailVerified() === false) {
+        if ($this->mode === self::MODE_USER && $this->requireVerifiedEmail && $this->identifierClaim === 'email' && $identity->emailVerified() === false) {
             throw new EmailNotVerifiedException('email_not_verified', 'The identity provider reports the email address as unverified.');
         }
     }
